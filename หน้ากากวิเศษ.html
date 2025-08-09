@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมระบายสีหน้ากาก N95</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #e0f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            color: #333;
+        }
+
+        .container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            display: none; /* ซ่อน container เมื่อเริ่มเกม */
+            flex-direction: column;
+            align-items: center;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #00796b;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        #game-area {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            gap: 20px;
+        }
+
+        #drawing-canvas {
+            border: 2px solid #00796b;
+            border-radius: 15px;
+            cursor: crosshair;
+            background-color: #f0f4f8;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 15px;
+            background-color: #b2ebf2;
+            border-radius: 15px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .color-palette, .brush-controls, .action-buttons, .sticker-gallery, .tool-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .color-palette-button, .action-button, .sticker-button, .tool-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .color-palette-button:hover, .sticker-button:hover, .tool-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .color-palette-button.active {
+            border-color: #ff5722;
+            box-shadow: 0 0 0 3px #ff5722, 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .tool-button.active {
+            border-color: #00796b;
+            box-shadow: 0 0 0 3px #00796b, 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+        
+        #red { background-color: #f44336; }
+        #pink { background-color: #e91e63; }
+        #purple { background-color: #9c27b0; }
+        #deep-purple { background-color: #673ab7; }
+        #indigo { background-color: #3f51b5; }
+        #blue { background-color: #2196f3; }
+        #cyan { background-color: #00bcd4; }
+        #teal { background-color: #009688; }
+        #green { background-color: #4caf50; }
+        #light-green { background-color: #8bc34a; }
+        #lime { background-color: #cddc39; }
+        #yellow { background-color: #ffeb3b; }
+        #amber { background-color: #ffc107; }
+        #orange { background-color: #ff9800; }
+        #deep-orange { background-color: #ff5722; }
+        #brown { background-color: #795548; }
+        #grey { background-color: #9e9e9e; }
+        #blue-grey { background-color: #607d8b; }
+        #black { background-color: #000000; }
+
+        .brush-size-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .brush-size-button:hover {
+            transform: scale(1.1);
+            box-shadow: 4px 8px rgba(0, 0, 0, 0.25);
+        }
+        
+        .brush-size-button.active {
+            border-color: #ff5722;
+            box-shadow: 0 0 0 3px #ff5722, 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .action-button {
+            border-radius: 10px;
+            width: auto;
+            height: auto;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            background-color: #009688;
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+        }
+
+        .action-button:hover {
+            background-color: #00695c;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .sticker-button {
+            font-size: 2rem;
+            background-color: #fff;
+            border: 2px solid #ccc;
+        }
+
+        .sticker-button.active {
+            border-color: #00796b;
+            box-shadow: 0 0 0 3px #00796b, 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+        
+        .message-box {
+            background-color: #fff8e1;
+            color: #e65100;
+            border: 1px solid #ffb74d;
+            border-radius: 8px;
+            padding: 10px 20px;
+            text-align: center;
+            width: 100%;
+            margin-top: 20px;
+            font-size: 1.1rem;
+        }
+
+        @media (min-width: 768px) {
+            #game-area {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: flex-start;
+            }
+            .controls {
+                flex-basis: 300px;
+                order: 2;
+            }
+            #drawing-canvas {
+                order: 1;
+                flex-grow: 1;
+                max-width: 600px;
+            }
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            color: #00796b;
+            border-bottom: 2px solid #009688;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        
+        .modal-content h3 {
+            color: #00796b;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            margin-bottom: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .modal-content p, .modal-content li {
+            line-height: 1.6;
+            margin-bottom: 10px;
+            text-align: left; /* จัดข้อความให้อยู่ทางซ้ายเพื่อให้อ่านง่าย */
+        }
+
+        .modal-content ul {
+            padding-left: 20px;
+            text-align: left;
+        }
+
+        #start-game-button {
+            margin-top: 20px;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background-color: #ff9800;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+        }
+
+        #start-game-button:hover {
+            background-color: #e68a00;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+    </style>
+</head>
+<body>
+    <div class="modal-overlay" id="info-modal-overlay">
+        <div class="modal-content">
+            <h2>ข้อมูลเกี่ยวกับหน้ากากอนามัย N95</h2>
+            <div class="video-container">
+                <iframe src="https://www.youtube.com/embed/oerJvZ423bo" title="วิธีใช้หน้ากาก N95 ที่ถูกต้อง" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <p>หน้ากาก N95 เป็นหน้ากากพิเศษที่มีความสามารถในการกรองฝุ่นและสิ่งเล็ก ๆ ในอากาศได้ดีกว่าหน้ากากผ้าทั่วไป คำว่า **"N95"** หมายถึง หน้ากากนี้สามารถกรองอนุภาคขนาดเล็กมาก ๆ ที่มีขนาด 0.3 ไมครอน ได้ถึง 95% ทำให้ปลอดภัยจากฝุ่นละออง PM2.5 และเชื้อโรคต่าง ๆ</p>
+            
+            <h3>วิธีใส่หน้ากาก N95 ที่ถูกต้อง</h3>
+            <p>การใส่หน้ากากให้ถูกวิธีจะช่วยให้หน้ากากทำงานได้อย่างเต็มที่และปกป้องเราได้อย่างดีที่สุดครับ</p>
+            <ul>
+                <li>**ล้างมือให้สะอาด**: ก่อนจะจับหน้ากาก ควรล้างมือด้วยสบู่หรือเจลแอลกอฮอล์ทุกครั้ง</li>
+                <li>**ตรวจดูหน้ากาก**: ตรวจสอบให้แน่ใจว่าหน้ากากไม่มีรอยฉีกขาดหรือรู</li>
+                <li>**สวมหน้ากาก**: ค่อย ๆ สวมหน้ากากให้ครอบคลุมทั้งจมูกและปากของเรา</li>
+                <li>**ปรับสายรัด**: ดึงสายรัดให้กระชับพอดีกับศีรษะ</li>
+                <li>**บีบแถบโลหะ**: ใช้ปลายนิ้วบีบแถบโลหะที่สันจมูกให้แนบสนิทกับใบหน้า</li>
+                <li>**ตรวจสอบการรั่วซึม**: หายใจเข้าแรง ๆ หน้ากากควรจะยุบลงเล็กน้อย ถ้ามีลมรั่วออกมาจากขอบหน้ากาก ให้ปรับตำแหน่งใหม่ให้กระชับยิ่งขึ้น</li>
+            </ul>
+
+            <h3>ประโยชน์ของหน้ากาก N95</h3>
+            <p>การสวมหน้ากาก N95 มีประโยชน์มากมายในการปกป้องสุขภาพของเรา โดยเฉพาะอย่างยิ่งในวันที่อากาศไม่ดี</p>
+            <ul>
+                <li>**ป้องกันฝุ่น PM2.5**: หน้ากาก N95 มีประสิทธิภาพสูงในการกรองฝุ่นละอองขนาดเล็กจิ๋วอย่าง PM2.5 ซึ่งมองไม่เห็นด้วยตาเปล่า</li>
+                <li>**ป้องกันเชื้อโรค**: ช่วยป้องกันการแพร่กระจายของเชื้อโรคที่มากับละอองในอากาศ</li>
+                <li>**ปกป้องระบบทางเดินหายใจ**: ช่วยให้เราหายใจเอาอากาศที่สะอาดเข้าไปในร่างกาย ทำให้สุขภาพปอดและระบบทางเดินหายใจของเราดีขึ้น</li>
+            </ul>
+            <button id="start-game-button">เริ่มเล่นเกม</button>
+        </div>
+    </div>
+
+    <div class="container" id="game-container">
+        <h1>เกมระบายสีหน้ากาก N95</h1>
+        <div id="game-area">
+            <canvas id="drawing-canvas"></canvas>
+            <div class="controls">
+                <div class="tool-buttons">
+                    <button class="tool-button active" id="brush-button" title="พู่กัน">🖌️</button>
+                    <button class="tool-button" id="fill-button" title="ถังสี">🎨</button>
+                </div>
+
+                <div class="color-palette">
+                    <button class="color-palette-button active" id="black" data-color="#000000"></button>
+                    <button class="color-palette-button" id="red" data-color="#f44336"></button>
+                    <button class="color-palette-button" id="blue" data-color="#2196f3"></button>
+                    <button class="color-palette-button" id="green" data-color="#4caf50"></button>
+                    <button class="color-palette-button" id="yellow" data-color="#ffeb3b"></button>
+                    <button class="color-palette-button" id="purple" data-color="#9c27b0"></button>
+                    <button class="color-palette-button" id="orange" data-color="#ff9800"></button>
+                    <button class="color-palette-button" id="pink" data-color="#e91e63"></button>
+                    <button class="color-palette-button" id="cyan" data-color="#00bcd4"></button>
+                </div>
+                
+                <div class="brush-controls">
+                    <button class="brush-size-button active" data-size="5"><span>•</span></button>
+                    <button class="brush-size-button" data-size="10"><span>••</span></button>
+                    <button class="brush-size-button" data-size="15"><span>•••</span></button>
+                </div>
+
+                <div class="sticker-gallery">
+                    <button class="sticker-button" data-sticker="❤️">❤️</button>
+                    <button class="sticker-button" data-sticker="⭐">⭐</button>
+                    <button class="sticker-button" data-sticker="😊">😊</button>
+                    <button class="sticker-button" data-sticker="🚀">🚀</button>
+                    <button class="sticker-button" data-sticker="👑">👑</button>
+                    <button class="sticker-button" data-sticker="🌈">🌈</button>
+                    <button class="sticker-button" data-sticker="⛄">⛄</button>
+					<button class="sticker-button" data-sticker="🌲">🌲</button>
+					<button class="sticker-button" data-sticker="🐰">🐰</button>
+					<button class="sticker-button" data-sticker="📷">📷</button>
+					<button class="sticker-button" data-sticker="🐧">🐧</button>
+					<button class="sticker-button" data-sticker="🚢">🚢</button>
+					<button class="sticker-button" data-sticker="🍒">🍒</button>
+					<button class="sticker-button" data-sticker="🌄">🌄</button>
+					<button class="sticker-button" data-sticker="🏁">🏁</button>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-button" id="undo-button">ย้อนกลับ</button>
+                    <button class="action-button" id="clear-button">ลบทั้งหมด</button>
+                    <button class="action-button" id="download-button">ดาวน์โหลด</button>
+                </div>
+            </div>
+        </div>
+        <div class="message-box" id="message-box">เลือกสีและขนาดพู่กัน แล้วเริ่มวาดได้เลย!</div>
+    </div>
+
+    <script>
+        // เริ่มต้นการทำงานของเกมหลังจากหน้าเว็บโหลดเสร็จ
+        window.onload = function() {
+            // ดึงองค์ประกอบ HTML สำหรับการควบคุมต่างๆ
+            const startGameButton = document.getElementById('start-game-button');
+            const infoModalOverlay = document.getElementById('info-modal-overlay');
+            const gameContainer = document.getElementById('game-container');
+
+            // เมื่อคลิกปุ่ม 'เริ่มเล่นเกม'
+            startGameButton.addEventListener('click', () => {
+                infoModalOverlay.style.display = 'none'; // ซ่อน Modal
+                gameContainer.style.display = 'flex'; // แสดงเกม
+                initializeGame(); // เริ่มต้นการทำงานของเกม
+            });
+            
+            function initializeGame() {
+                // ดึง canvas และ context 2D มาใช้งาน
+                const canvas = document.getElementById('drawing-canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // ดึงองค์ประกอบ HTML สำหรับการควบคุมต่างๆ
+                const colorButtons = document.querySelectorAll('.color-palette-button');
+                const brushSizeButtons = document.querySelectorAll('.brush-size-button');
+                const clearButton = document.getElementById('clear-button');
+                const downloadButton = document.getElementById('download-button');
+                const undoButton = document.getElementById('undo-button');
+                const brushButton = document.getElementById('brush-button');
+                const fillButton = document.getElementById('fill-button');
+                const stickerButtons = document.querySelectorAll('.sticker-button');
+                const messageBox = document.getElementById('message-box');
+
+                // กำหนดค่าเริ่มต้น
+                let isDrawing = false;
+                let isFillMode = false;
+                let isPlacingSticker = false;
+                let currentSticker = '';
+                let currentColor = '#000000';
+                let currentBrushSize = 5;
+                
+                const undoStack = [];
+                const MAX_UNDO_STACK = 10;
+
+                // ฟังก์ชันแปลงค่าสีจาก hex เป็น rgb
+                function hexToRgb(hex) {
+                    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+                    hex = hex.replace(shorthandRegex, function(m, r, g, b) {
+                        return r + r + g + g + b + b;
+                    });
+                    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                    return result ? [
+                        parseInt(result[1], 16),
+                        parseInt(result[2], 16),
+                        parseInt(result[3], 16),
+                        255
+                    ] : null;
+                }
+
+                // ฟังก์ชันตรวจสอบสีของพิกเซล
+                function matchColor(data, pixelPos, targetColor) {
+                    return data[pixelPos] === targetColor[0] &&
+                           data[pixelPos + 1] === targetColor[1] &&
+                           data[pixelPos + 2] === targetColor[2] &&
+                           data[pixelPos + 3] === targetColor[3];
+                }
+
+                // ฟังก์ชัน Flood Fill
+                function floodFill(x, y, newColor) {
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const data = imageData.data;
+                    
+                    const targetColor = getPixelColor(x, y, data, canvas.width);
+                    const newRgb = hexToRgb(newColor);
+                    
+                    if (!targetColor || !newRgb || (targetColor[0] === newRgb[0] && targetColor[1] === newRgb[1] && targetColor[2] === newRgb[2])) {
+                        return;
+                    }
+
+                    const stack = [[x, y]];
+                    const pixelSet = new Set();
+                    
+                    while(stack.length > 0) {
+                        const [currentX, currentY] = stack.pop();
+                        const pixelPos = (currentY * canvas.width + currentX) * 4;
+
+                        if(pixelSet.has(pixelPos)) continue;
+                        pixelSet.add(pixelPos);
+
+                        if (matchColor(data, pixelPos, targetColor)) {
+                            data[pixelPos] = newRgb[0];
+                            data[pixelPos + 1] = newRgb[1];
+                            data[pixelPos + 2] = newRgb[2];
+                            data[pixelPos + 3] = newRgb[3];
+
+                            if (currentX > 0) stack.push([currentX - 1, currentY]);
+                            if (currentX < canvas.width - 1) stack.push([currentX + 1, currentY]);
+                            if (currentY > 0) stack.push([currentX, currentY - 1]);
+                            if (currentY < canvas.height - 1) stack.push([currentX, currentY + 1]);
+                        }
+                    }
+                    
+                    ctx.putImageData(imageData, 0, 0);
+                    saveState();
+                }
+
+                // ฟังก์ชันสำหรับรับค่าสีของพิกเซลที่คลิก
+                function getPixelColor(x, y, data, width) {
+                    const pixelPos = (y * width + x) * 4;
+                    return [data[pixelPos], data[pixelPos + 1], data[pixelPos + 2], data[pixelPos + 3]];
+                }
+
+                // ฟังก์ชันสำหรับบันทึกสถานะของ canvas
+                function saveState() {
+                    if (canvas.width > 0 && canvas.height > 0) {
+                        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        undoStack.push(imageData);
+                        if (undoStack.length > MAX_UNDO_STACK) {
+                            undoStack.shift(); // ลบ state ที่เก่าที่สุด
+                        }
+                    }
+                }
+                
+                // ฟังก์ชันสำหรับดึงสถานะล่าสุด
+                function undo() {
+                    if (undoStack.length > 1) {
+                        undoStack.pop();
+                        const lastState = undoStack[undoStack.length - 1];
+                        ctx.putImageData(lastState, 0, 0);
+                    } else {
+                        messageBox.textContent = 'ไม่สามารถย้อนกลับได้อีกแล้ว!';
+                    }
+                }
+
+                // ตั้งค่าขนาดของ canvas ให้เหมาะสม
+                function resizeCanvas() {
+                    const gameArea = document.getElementById('game-area');
+                    let desiredWidth = gameArea.clientWidth * 0.6;
+                    if (desiredWidth === 0) {
+                        desiredWidth = 600;
+                    }
+                    const desiredHeight = desiredWidth * 0.8;
+                    canvas.width = Math.min(600, desiredWidth);
+                    canvas.height = Math.min(480, desiredHeight);
+                    
+                    drawN95Mask();
+                    saveState();
+                }
+
+                // วาดหน้ากาก N95 แบบเรียบง่ายลงบน canvas
+                function drawN95Mask() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#cccccc';
+                    ctx.lineWidth = 3;
+                    
+                    const w = canvas.width;
+                    const h = canvas.height;
+                    const inset = w * 0.1;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(inset, h * 0.3);
+                    ctx.bezierCurveTo(w * 0.5, -h * 0.1, w * 0.5, -h * 0.1, w - inset, h * 0.3);
+                    ctx.lineTo(w - inset, h * 0.7);
+                    ctx.bezierCurveTo(w * 0.5, h * 1.1, w * 0.5, h * 1.1, inset, h * 0.7);
+                    ctx.closePath();
+                    ctx.stroke();
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#e0e0e0';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(inset, h * 0.5);
+                    ctx.lineTo(w - inset, h * 0.5);
+                    ctx.moveTo(inset, h * 0.4);
+                    ctx.lineTo(w - inset, h * 0.4);
+                    ctx.moveTo(inset, h * 0.6);
+                    ctx.lineTo(w - inset, h * 0.6);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#cccccc';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(inset, h * 0.4);
+                    ctx.bezierCurveTo(-50, h * 0.2, -50, h * 0.8, inset, h * 0.6);
+                    ctx.moveTo(w - inset, h * 0.4);
+                    ctx.bezierCurveTo(w + 50, h * 0.2, w + 50, h * 0.8, w - inset, h * 0.6);
+                    ctx.stroke();
+                }
+
+                // ฟังก์ชันสำหรับวาด
+                function startDrawing(e) {
+                    if (isPlacingSticker) {
+                        placeSticker(e);
+                        return;
+                    }
+                    if (isFillMode) {
+                        const rect = canvas.getBoundingClientRect();
+                        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                        const x = (clientX - rect.left) * (canvas.width / rect.width);
+                        const y = (clientY - rect.top) * (canvas.height / rect.height);
+                        floodFill(Math.floor(x), Math.floor(y), currentColor);
+                        return;
+                    }
+
+                    isDrawing = true;
+                    draw(e);
+                }
+
+                function stopDrawing() {
+                    if(isDrawing) {
+                        isDrawing = false;
+                        ctx.beginPath();
+                        saveState();
+                    }
+                }
+
+                function draw(e) {
+                    if (!isDrawing) return;
+                    
+                    const rect = canvas.getBoundingClientRect();
+                    let clientX, clientY;
+                    if (e.touches) {
+                        clientX = e.touches[0].clientX;
+                        clientY = e.touches[0].clientY;
+                    } else {
+                        clientX = e.clientX;
+                        clientY = e.clientY;
+                    }
+                    
+                    const x = (clientX - rect.left) * (canvas.width / rect.width);
+                    const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+                    ctx.lineWidth = currentBrushSize;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = currentColor;
+                    
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                }
+
+                // ฟังก์ชันสำหรับวางสติกเกอร์
+                function placeSticker(e) {
+                    if (!currentSticker) return;
+
+                    const rect = canvas.getBoundingClientRect();
+                    let clientX, clientY;
+                    if (e.touches) {
+                        clientX = e.touches[0].clientX;
+                        clientY = e.touches[0].clientY;
+                    } else {
+                        clientX = e.clientX;
+                        clientY = e.clientY;
+                    }
+                    
+                    const x = (clientX - rect.left) * (canvas.width / rect.width);
+                    const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+                    ctx.font = '50px Sarabun';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(currentSticker, x, y);
+                    
+                    isPlacingSticker = false;
+                    currentSticker = '';
+                    messageBox.textContent = 'เลือกสีและขนาดพู่กัน แล้วเริ่มวาดได้เลย!';
+                    document.querySelector('.sticker-button.active')?.classList.remove('active');
+                    canvas.style.cursor = 'crosshair';
+                    saveState();
+                }
+
+                // ตั้งค่า event listeners สำหรับการวาด
+                canvas.addEventListener('mousedown', startDrawing);
+                canvas.addEventListener('mouseup', stopDrawing);
+                canvas.addEventListener('mouseout', stopDrawing);
+                canvas.addEventListener('mousemove', draw);
+                
+                // ตั้งค่า event listeners สำหรับ touch
+                canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    startDrawing(e);
+                });
+                canvas.addEventListener('touchend', stopDrawing);
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    draw(e);
+                });
+                
+                // Event listeners สำหรับปุ่มสี
+                colorButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        document.querySelector('.color-palette-button.active')?.classList.remove('active');
+                        button.classList.add('active');
+                        currentColor = button.dataset.color;
+                        isPlacingSticker = false;
+                        currentSticker = '';
+                        document.querySelector('.sticker-button.active')?.classList.remove('active');
+                        messageBox.textContent = 'เลือกสีและขนาดพู่กัน แล้วเริ่มวาดได้เลย!';
+                        canvas.style.cursor = isFillMode ? 'crosshair' : 'crosshair';
+                    });
+                });
+
+                // Event listeners สำหรับขนาดพู่กัน
+                brushSizeButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        document.querySelector('.brush-size-button.active')?.classList.remove('active');
+                        button.classList.add('active');
+                        currentBrushSize = parseInt(button.dataset.size, 10);
+                    });
+                });
+
+                // Event listeners สำหรับสติกเกอร์
+                stickerButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        document.querySelector('.sticker-button.active')?.classList.remove('active');
+                        button.classList.add('active');
+                        currentSticker = button.dataset.sticker;
+                        isPlacingSticker = true;
+                        isFillMode = false;
+                        document.querySelector('.tool-button.active')?.classList.remove('active');
+                        brushButton.classList.add('active');
+                        messageBox.textContent = `คลิกบนหน้ากากเพื่อวางสติกเกอร์ ${currentSticker}`;
+                        canvas.style.cursor = 'pointer';
+                    });
+                });
+                
+                // Event listener สำหรับปุ่ม 'undo'
+                undoButton.addEventListener('click', undo);
+                
+                // Event listener สำหรับปุ่ม 'ลบทั้งหมด'
+                clearButton.addEventListener('click', () => {
+                    drawN95Mask();
+                    saveState();
+                    messageBox.textContent = 'หน้ากากถูกลบแล้ว! เริ่มใหม่ได้เลย!';
+                });
+
+                // Event listener สำหรับปุ่ม 'ดาวน์โหลด'
+                downloadButton.addEventListener('click', () => {
+                    const link = document.createElement('a');
+                    link.download = 'หน้ากาก-N95-ของฉัน.png';
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    messageBox.textContent = 'ดาวน์โหลดภาพหน้ากากเรียบร้อยแล้ว!';
+                });
+
+                // Event listener สำหรับปุ่ม 'พู่กัน'
+                brushButton.addEventListener('click', () => {
+                    isFillMode = false;
+                    isPlacingSticker = false;
+                    currentSticker = '';
+                    document.querySelector('.tool-button.active')?.classList.remove('active');
+                    brushButton.classList.add('active');
+                    document.querySelector('.sticker-button.active')?.classList.remove('active');
+                    messageBox.textContent = 'เลือกสีและขนาดพู่กัน แล้วเริ่มวาดได้เลย!';
+                    canvas.style.cursor = 'crosshair';
+                });
+                
+                // Event listener สำหรับปุ่ม 'ถังสี'
+                fillButton.addEventListener('click', () => {
+                    isFillMode = true;
+                    isPlacingSticker = false;
+                    currentSticker = '';
+                    document.querySelector('.tool-button.active')?.classList.remove('active');
+                    fillButton.classList.add('active');
+                    document.querySelector('.sticker-button.active')?.classList.remove('active');
+                    messageBox.textContent = 'คลิกเพื่อเติมสีในพื้นที่ที่ต้องการ!';
+                    canvas.style.cursor = 'pointer';
+                });
+                
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+            }
+        };
+    </script>
+</body>
+</html>
